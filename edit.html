@@ -289,11 +289,19 @@ document.querySelectorAll('.inst').forEach(function (a) {
     clone.querySelector('body').classList.remove('editing');
     var html = '<!doctype html>\n' + clone.outerHTML;
     var blob = new Blob([html], { type: 'text/html' });
+    var url = URL.createObjectURL(blob);
+    var old = document.getElementById('edSave'); if (old) old.remove();
     var a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.id = 'edSave';
+    a.href = url;
     a.download = 'index.html';
+    a.textContent = '保存 index.html';
+    a.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:99;' +
+      'padding:12px 20px;border-radius:999px;background:#f4ead2;color:#16233c;' +
+      'font:700 14px/1 "Songti SC",SimSun,serif;text-decoration:none;box-shadow:0 6px 18px rgba(0,0,0,.35)';
+    document.body.appendChild(a);
     a.click();
-    toast('已导出 index.html');
+    toast('已生成 ' + Math.round(html.length / 1024) + 'KB，没自动下载就点下方按钮');
   };
   var REPO = 'YuLiangnbnb/yuetuan-members', BRANCH = 'main';
   function buildHtml(){
