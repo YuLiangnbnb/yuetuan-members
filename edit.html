@@ -317,8 +317,7 @@ document.querySelectorAll('.inst').forEach(function (a) {
       links[i].classList.remove('sel');
     });
     var body = clone.querySelector('body'); if (body) body.classList.remove('editing');
-    return '<!doctype html>
-' + clone.outerHTML;
+    return '<!doctype html>\n' + clone.outerHTML;
   }
   function b64(str){
     var bytes = new TextEncoder().encode(str), bin = '';
