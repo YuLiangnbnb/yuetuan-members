@@ -89,7 +89,8 @@ document.querySelectorAll('.inst').forEach(function (a) {
   <button id="edCCW">↺</button><button id="edCW">↻</button>
   <button id="edReset">重置</button>
   <button id="edCopy">复制坐标</button>
-  <button class="pri" id="edExport">导出 HTML</button>
+  <button id="edExport">导出 HTML</button>
+  <button class="pri" id="edPublish">发布上线</button>
 </div>
 <div class="ed-toast" id="edToast"></div>
 <script>
@@ -294,6 +295,67 @@ document.querySelectorAll('.inst').forEach(function (a) {
     a.click();
     toast('已导出 index.html');
   };
+  var REPO = 'YuLiangnbnb/yuetuan-members', BRANCH = 'main';
+  function buildHtml(){
+    var data = read();
+    var clone = document.documentElement.cloneNode(true);
+    var bar = clone.querySelector('#edbar'); if (bar) bar.remove();
+    var tst = clone.querySelector('#edToast'); if (tst) tst.remove();
+    [].slice.call(clone.querySelectorAll('style')).forEach(function(s){
+      if (s.textContent.indexOf('.ed-bar') >= 0) s.remove();
+    });
+    [].slice.call(clone.querySelectorAll('script')).forEach(function(s){
+      if (s.textContent.indexOf('editing') >= 0) s.remove();
+    });
+    var links = [].slice.call(clone.querySelectorAll('.inst'));
+    data.forEach(function(d, i){
+      if (!links[i]) return;
+      links[i].style.left = d.left + '%';
+      links[i].style.top = d.top + '%';
+      links[i].style.width = Math.round(d.w) + 'px';
+      links[i].style.setProperty('--r', d.r + 'deg');
+      links[i].classList.remove('sel');
+    });
+    var body = clone.querySelector('body'); if (body) body.classList.remove('editing');
+    return '<!doctype html>
+' + clone.outerHTML;
+  }
+  function b64(str){
+    var bytes = new TextEncoder().encode(str), bin = '';
+    for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin);
+  }
+  document.getElementById('edPublish').onclick = function(){
+    var tok = localStorage.getItem('gh-token');
+    if (!tok) {
+      tok = prompt('粘贴 GitHub token（只需一次，存在本机）');
+      if (!tok) return;
+      localStorage.setItem('gh-token', tok.trim());
+      tok = tok.trim();
+    }
+    var btn = this;
+    btn.disabled = true; btn.textContent = '发布中…';
+    var headers = { 'Authorization': 'Bearer ' + tok, 'Accept': 'application/vnd.github+json' };
+    var url = 'https://api.github.com/repos/' + REPO + '/contents/index.html';
+    fetch(url + '?ref=' + BRANCH, { headers: headers })
+      .then(function(r){ return r.ok ? r.json() : {}; })
+      .then(function(cur){
+        var body = { message: 'publish from editor', branch: BRANCH, content: b64(buildHtml()) };
+        if (cur && cur.sha) body.sha = cur.sha;
+        return fetch(url, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
+      })
+      .then(function(r){
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        toast('已发布，约 1 分钟后生效');
+        btn.textContent = '已发布';
+        setTimeout(function(){ btn.disabled = false; btn.textContent = '发布上线'; }, 4000);
+      })
+      .catch(function(err){
+        toast('发布失败：' + err.message);
+        btn.disabled = false; btn.textContent = '发布上线';
+      });
+  };
+
   window.addEventListener('keydown', function(e){
     if (e.key === 'Tab') { e.preventDefault(); step(1); }
     if (e.key === 'ArrowLeft') { setW(insts[sel], getW(insts[sel]) * 0.98); save(); }
